@@ -1,7 +1,7 @@
 import os
 from typing import Dict, Any
 from dotenv import load_dotenv
-
+model = "deepseek-ai/DeepSeek-V3.2"
 class AIConfig:
     """AI模型配置管理类"""
     
@@ -14,26 +14,26 @@ class AIConfig:
             "retry_delay": float(os.getenv("OPENAI_RETRY_DELAY", "10")),  # 默认 10 秒
             "models": {
                 "embedding": {
-                    "name": "Qwen/Qwen3-Embedding-4B",
+                    "name": "Qwen/Qwen3-Embedding-0.6B",
                     "temperature": 0.7,
-                    "dimension": 2048,
+                    "dimension": 1024,
                     "api_key": os.getenv("OPENAI_EMBEDDING_API_KEY", ""),
                     "base_url": os.getenv("OPENAI_EMBEDDING_API_BASE", "https://api.openai.com/v1"),
-                    "timeout": int(os.getenv("OPENAI_EMBEDDING_TIMEOUT", "60"))
+                    "timeout": int(os.getenv("OPENAI_EMBEDDING_TIMEOUT", "600"))
                 },
                 "outline": {
-                    "name": "deepgeminipro",  # 使用本地服务器支持的模型
+                    "name": model,  # 使用本地服务器支持的模型
                     "temperature": 1.0,
                     "api_key": os.getenv("OPENAI_OUTLINE_API_KEY", ""),
                     "base_url": os.getenv("OPENAI_OUTLINE_API_BASE", "https://api.openai.com/v1"),
-                    "timeout": int(os.getenv("OPENAI_OUTLINE_TIMEOUT", "120"))
+                    "timeout": int(os.getenv("OPENAI_OUTLINE_TIMEOUT", "600"))
                 },
                 "content": {
-                    "name": "deepgeminiflash",  # 使用本地服务器支持的模型
+                    "name": model,  # 使用本地服务器支持的模型
                     "temperature": 0.7,
                     "api_key": os.getenv("OPENAI_CONTENT_API_KEY", ""),
                     "base_url": os.getenv("OPENAI_CONTENT_API_BASE", "https://api.openai.com/v1"),
-                    "timeout": int(os.getenv("OPENAI_CONTENT_TIMEOUT", "180"))  # 内容生成需要更长时间
+                    "timeout": int(os.getenv("OPENAI_CONTENT_TIMEOUT", "600"))  # 内容生成需要更长时间
                 },
                 "reranker": {
                     "name": os.getenv("OPENAI_RERANKER_MODEL", "Qwen/Qwen3-Reranker-0.6B"),

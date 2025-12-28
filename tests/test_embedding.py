@@ -39,7 +39,7 @@ def test_embedding():
         # 生成embeddings
         logger.info("正在生成embeddings...")
         response = client.embeddings.create(
-            model="Qwen/Qwen3-Embedding-4B",
+            model="Qwen/Qwen3-Embedding-0.6B",
             input=texts
         )
         

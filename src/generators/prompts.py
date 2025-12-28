@@ -6,7 +6,6 @@ import os
 import logging
 
 # 初始化 Config 实例
-config = Config()
 
 # 如果 ChapterOutline 只在此处用作类型提示，可以简化或使用 Dict
 # from .novel_generator import ChapterOutline # 或者定义一个类似的结构
@@ -23,6 +22,7 @@ config = Config()
 
 
 def get_outline_prompt(
+    config: Config,
     novel_type: str,
     theme: str,
     style: str,

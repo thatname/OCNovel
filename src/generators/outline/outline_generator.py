@@ -185,6 +185,7 @@ class OutlineGenerator:
         
         # 生成提示词
         prompt = get_outline_prompt(
+            config=self.config,
             novel_type=novel_type,
             theme=theme,
             style=style,

@@ -47,7 +47,7 @@ def create_model(model_config: dict):
 
 def main():
     # 初始化工作目录
-    init_workspace()
+    #init_workspace()
     
     parser = argparse.ArgumentParser(description='小说生成工具')
     parser.add_argument('--config', type=str, default="config.json", help='配置文件路径')

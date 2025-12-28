@@ -49,7 +49,7 @@ class OpenAIModel(BaseModel):
         return None
         
     @retry(stop=stop_after_attempt(5), wait=wait_exponential(multiplier=1, min=4, max=60))
-    def generate(self, prompt: str, max_tokens: Optional[int] = None) -> str:
+    def generate(self, prompt: str, max_tokens: int = 65536) -> str:
         """生成文本"""
         try:
             logging.info(f"开始生成文本，模型: {self.model_name}, 提示词长度: {len(prompt)}")
@@ -64,7 +64,7 @@ class OpenAIModel(BaseModel):
                 model=self.model_name,
                 messages=[{"role": "user", "content": prompt}],
                 max_tokens=max_tokens,
-                temperature=0.7
+                #temperature=0.7
             )
             
             content = response.choices[0].message.content
@@ -77,26 +77,26 @@ class OpenAIModel(BaseModel):
         except Exception as e:
             logging.error(f"OpenAI generation error: {str(e)}")
             
-            # 如果是连接错误且配置了备用API，尝试使用备用API
-            if ("timeout" in str(e).lower() or "connection" in str(e).lower()) and self.fallback_api_key:
-                logging.warning("检测到连接错误，尝试使用备用API...")
-                fallback_client = self._create_fallback_client()
-                if fallback_client:
-                    try:
-                        response = fallback_client.chat.completions.create(
-                            model=self.fallback_model_name,  # 使用备用模型名称
-                            messages=[{"role": "user", "content": prompt}],
-                            max_tokens=max_tokens,
-                            temperature=0.7
-                        )
-                        content = response.choices[0].message.content
-                        if content is None:
-                            raise Exception("备用模型返回空内容")
-                            
-                        logging.info(f"使用备用API生成成功，返回内容长度: {len(content)}")
-                        return content
-                    except Exception as fallback_error:
-                        logging.error(f"备用API也失败了: {str(fallback_error)}")
+            # # 如果是连接错误且配置了备用API，尝试使用备用API
+            # if ("timeout" in str(e).lower() or "connection" in str(e).lower()) and self.fallback_api_key:
+            #     logging.warning("检测到连接错误，尝试使用备用API...")
+            #     fallback_client = self._create_fallback_client()
+            #     if fallback_client:
+            #         try:
+            #             response = fallback_client.chat.completions.create(
+            #                 model=self.fallback_model_name,  # 使用备用模型名称
+            #                 messages=[{"role": "user", "content": prompt}],
+            #                 max_tokens=max_tokens,
+            #                 # temperature=0.7
+            #             )
+            #             content = response.choices[0].message.content
+            #             if content is None:
+            #                 raise Exception("备用模型返回空内容")
+            #                 
+            #             logging.info(f"使用备用API生成成功，返回内容长度: {len(content)}")
+            #             return content
+            #         except Exception as fallback_error:
+            #             logging.error(f"备用API也失败了: {str(fallback_error)}")
             
             if "timeout" in str(e).lower() or "connection" in str(e).lower():
                 logging.warning("检测到超时或连接错误，将重试...")
