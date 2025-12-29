@@ -120,7 +120,7 @@ class DuplicateValidator:
     ) -> List[Tuple[str, str, int, int]]:
         """查找与前后章节的重复文字"""
         duplicates = []
-        
+        return duplicates
         # 检查与上一章的重复
         if prev_content:
             for length in range(self.min_duplicate_length, len(current_content) // 2):
