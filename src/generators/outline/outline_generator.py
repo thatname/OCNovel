@@ -210,64 +210,76 @@ class OutlineGenerator:
                     break
             return success
 
-        try:
-            logging.info(f"调用模型生成大纲...") 
-            
-            response = self.outline_model.generate(prompt, max_tokens=self.config.generation_config.get("max_tokens"))
-            if not response:
-                raise Exception("模型返回为空")
+        # 最大重试次数
+        max_retries = 5
+        retry_delay = 10  # 每次重试等待的秒数（递增）
+        
+        for attempt in range(1, max_retries + 1):
+            try:
+                logging.info(f"调用模型生成大纲... (第 {attempt}/{max_retries} 次尝试)") 
+                
+                response = self.outline_model.generate(prompt, max_tokens=self.config.generation_config.get("max_tokens"))
+                if not response:
+                    raise Exception("模型返回为空")
 
-            outline_data = self._parse_model_response(response)
-            if not outline_data:
-                raise Exception("解析模型响应失败")
+                outline_data = self._parse_model_response(response)
+                if not outline_data:
+                    raise Exception("解析模型响应失败")
 
-            new_outlines_batch = []
-            valid_count = 0
-            
-            for i, chapter_data in enumerate(outline_data):
-                expected_chapter_num = batch_start_num + i
-                try:
-                    new_outline = ChapterOutline(
-                        chapter_number=expected_chapter_num,
-                        title=chapter_data.get('title', f'第{expected_chapter_num}章'),
-                        key_points=chapter_data.get('key_points', []),
-                        characters=chapter_data.get('characters', []),
-                        settings=chapter_data.get('settings', []),
-                        conflicts=chapter_data.get('conflicts', [])
-                    )
-                    
-                    if self._check_outline_consistency(new_outline, previous_outlines):
-                        new_outlines_batch.append(new_outline)
-                        valid_count += 1
-                        previous_outlines.append(new_outline)
-                    else:
-                        logging.warning(f"第 {expected_chapter_num} 章大纲未通过一致性检查")
-                        new_outlines_batch.append(None)
+                new_outlines_batch = []
+                valid_count = 0
+                
+                for i, chapter_data in enumerate(outline_data):
+                    expected_chapter_num = batch_start_num + i
+                    try:
+                        new_outline = ChapterOutline(
+                            chapter_number=expected_chapter_num,
+                            title=chapter_data.get('title', f'第{expected_chapter_num}章'),
+                            key_points=chapter_data.get('key_points', []),
+                            characters=chapter_data.get('characters', []),
+                            settings=chapter_data.get('settings', []),
+                            conflicts=chapter_data.get('conflicts', [])
+                        )
                         
-                except Exception as e:
-                    logging.error(f"处理章节 {expected_chapter_num} 大纲时出错: {str(e)}")
-                    new_outlines_batch.append(None)
-            
-            start_index = batch_start_num - 1
-            end_index = batch_end_num
-            self.chapter_outlines[start_index:end_index] = new_outlines_batch
-            
-            if not self._save_outline():
-                logging.error(f"在生成批次 {batch_start_num}-{batch_end_num} 后保存大纲失败。")
-                return False 
+                        if self._check_outline_consistency(new_outline, previous_outlines):
+                            new_outlines_batch.append(new_outline)
+                            valid_count += 1
+                            previous_outlines.append(new_outline)
+                        else:
+                            logging.warning(f"第 {expected_chapter_num} 章大纲未通过一致性检查")
+                            new_outlines_batch.append(None)
+                            
+                    except Exception as e:
+                        logging.error(f"处理章节 {expected_chapter_num} 大纲时出错: {str(e)}")
+                        new_outlines_batch.append(None)
+                
+                start_index = batch_start_num - 1
+                end_index = batch_end_num
+                self.chapter_outlines[start_index:end_index] = new_outlines_batch
+                
+                if not self._save_outline():
+                    logging.error(f"在生成批次 {batch_start_num}-{batch_end_num} 后保存大纲失败。")
+                    return False 
 
-            if valid_count == current_batch_size:
-                self._update_sync_info(batch_start_num, batch_end_num, self.outline_model)
-                successful_outlines_in_run.extend([o for o in new_outlines_batch if isinstance(o, ChapterOutline)])
-                return True
-            else:
-                logging.warning(f"批次生成的大纲中只有 {valid_count}/{current_batch_size} 个通过验证。")
-                return False
+                if valid_count == current_batch_size:
+                    self._update_sync_info(batch_start_num, batch_end_num, self.outline_model)
+                    successful_outlines_in_run.extend([o for o in new_outlines_batch if isinstance(o, ChapterOutline)])
+                    logging.info(f"第 {batch_start_num} 到 {batch_end_num} 章的大纲生成成功 (第 {attempt} 次尝试)")
+                    return True
+                else:
+                    logging.warning(f"批次生成的大纲中只有 {valid_count}/{current_batch_size} 个通过验证。")
+                    # 验证失败时不重试，因为可能是提示词或模型的问题
+                    return False
 
-        except Exception as e:
-            logging.error(f"生成批次大纲时出错: {str(e)}", exc_info=True)
-            self._save_outline()
-            return False
+            except Exception as e:
+                if attempt < max_retries:
+                    logging.warning(f"生成批次大纲时出错 (第 {attempt}/{max_retries} 次尝试): {str(e)}，{retry_delay * attempt}秒后重试...")
+                    time.sleep(retry_delay * attempt)  # 递增等待时间
+                    continue
+                else:
+                    logging.error(f"生成批次大纲时出错: {str(e)} (所有 {max_retries} 次尝试都失败了)", exc_info=True)
+                    self._save_outline()
+                    return False
 
     def _parse_model_response(self, response: str):
         """解析模型返回的 JSON 响应，兼容 markdown 包裹和多余前后缀，并处理 JSON 内部的换行符"""
@@ -858,4 +870,4 @@ if __name__ == "__main__":
         # print("生成的大纲内容:")
         # print(json.dumps(generated_outline, ensure_ascii=False, indent=2))
     else:
-        print("\n大纲生成失败，请查看上面的日志了解详细信息。") 
+        print("\n大纲生成失败，请查看上面的日志了解详细信息。")

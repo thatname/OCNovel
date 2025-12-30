@@ -1,7 +1,8 @@
 import os
 from typing import Dict, Any
 from dotenv import load_dotenv
-model = "deepseek-ai/DeepSeek-V3.2"
+#model = "deepseek-ai/DeepSeek-V3.2"
+model = "moonshotai/kimi-k2-thinking"
 class AIConfig:
     """AI模型配置管理类"""
     
